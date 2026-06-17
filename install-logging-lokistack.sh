@@ -114,8 +114,81 @@ prompt_yes_no() {
   fi
 }
 
-collect_user_input() {
+show_prerequisites() {
   echo
+  echo "=============================================="
+  echo "  Prerequisites (complete BEFORE continuing)"
+  echo "=============================================="
+  echo
+  echo "OpenShift cluster:"
+  echo "  [ ] oc CLI installed and logged in (oc login) with cluster-admin"
+  echo "  [ ] Loki Operator installed"
+  echo "  [ ] Cluster Logging Operator installed"
+  echo "  [ ] Cluster Observability Operator installed (for Observe -> Logs UI)"
+  echo
+  echo "S3 object storage (prepare first - this script does NOT create the bucket):"
+  echo "  [ ] S3 bucket already created in AWS (or compatible S3)"
+  echo "  [ ] S3 bucket name"
+  echo "  [ ] AWS region (e.g. us-east-1)"
+  echo "  [ ] AWS access key ID (IAM user with read/write access to the bucket)"
+  echo "  [ ] AWS secret access key"
+  echo
+  echo "IAM access needs at least: s3:ListBucket, s3:GetObject, s3:PutObject, s3:DeleteObject"
+  echo
+  echo "Example - create bucket with AWS CLI:"
+  echo "  aws s3api create-bucket --bucket YOUR-UNIQUE-BUCKET --region us-east-1"
+  echo
+  echo "=============================================="
+}
+
+confirm_prerequisite() {
+  local message="$1"
+  local answer=""
+  while true; do
+    read -r -p "${message} [y/N]: " answer
+    if is_yes "$answer"; then
+      return 0
+    elif is_no "$answer"; then
+      echo
+      echo "Setup incomplete. Gather the items above, then run this script again."
+      exit 0
+    else
+      echo "  Please answer y (yes) or n (no)."
+    fi
+  done
+}
+
+acknowledge_prerequisites() {
+  show_prerequisites
+
+  echo "Confirm each item before configuration starts."
+  echo
+
+  require_cmd oc
+  if ! oc whoami >/dev/null 2>&1; then
+    echo "WARNING: oc is not logged in. Run: oc login <cluster-url>"
+  else
+    echo "OpenShift user: $(oc whoami)"
+  fi
+  echo
+
+  confirm_prerequisite "1/8  Are you logged in to OpenShift with cluster-admin (oc login)?"
+  confirm_prerequisite "2/8  Is the Loki Operator installed on the cluster?"
+  confirm_prerequisite "3/8  Is the Cluster Logging Operator installed?"
+  confirm_prerequisite "4/8  Is the Cluster Observability Operator installed?"
+  confirm_prerequisite "5/8  Have you already CREATED the S3 bucket for Loki storage?"
+  confirm_prerequisite "6/8  Do you have the S3 bucket name ready?"
+  confirm_prerequisite "7/8  Do you have the AWS region and access key ID ready?"
+  confirm_prerequisite "8/8  Do you have the AWS secret access key ready?"
+
+  echo
+  echo "All prerequisites acknowledged. Starting configuration..."
+  echo
+}
+
+collect_user_input() {
+  acknowledge_prerequisites
+
   echo "=============================================="
   echo "  Logging Configuration (operators pre-installed)"
   echo "=============================================="
@@ -430,11 +503,10 @@ print_summary() {
 }
 
 main() {
-  require_cmd oc
-
   if [ "${NON_INTERACTIVE}" != "true" ]; then
     collect_user_input
   else
+    require_cmd oc
     validate_inputs
   fi
 
