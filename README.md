@@ -5,7 +5,11 @@ Interactive installer for LokiStack, ClusterLogForwarder, and Logging UIPlugin o
 ## One-command install
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/kiranrpatil12/Loggingconfiguration/main/install-logging-lokistack.sh | bash
+$ curl -fsSL https://raw.githubusercontent.com/kiranrpatil12/Loggingconfiguration/main/install-logging-lokistack.sh -o install-logging-lokistack.sh
+
+$ chmod +x install-logging-lokistack.sh 
+
+$ ./install-logging-lokistack.sh
 ```
 
 ## Prerequisites
